@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-g">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>硅谷十二夜 - 一齣關於代码與夢想的喜劇</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 40px auto; background-color: #f4f4f9; color: #333; line-height: 1.6; }
+        h1, h2 { color: #4a4a8a; }
+        .container { background-color: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .chat-container { margin-top: 30px; border-top: 2px solid #eee; padding-top: 20px; }
+        #chat-box { height: 200px; border: 1px solid #ccc; border-radius: 4px; padding: 10px; overflow-y: scroll; margin-bottom: 10px; }
+        #user-input { width: 80%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        #send-btn { padding: 8px 12px; background-color: #4a4a8a; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<script>
+    // 獲取網頁上的元素
+    const chatBox = document.getElementById('chat-box');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+
+    // 當用戶點擊「發送」按鈕時要執行的功能
+    sendBtn.addEventListener('click', sendMessage);
+    userInput.addEventListener('keyup', function(event) {
+        if (event.key === "Enter") {
+            sendMessage();
+        }
+    });
+
+    function sendMessage() {
+        const messageText = userInput.value;
+        if (messageText.trim() === '') {
+            return; // 如果沒輸入內容，則不發送
+        }
+
+        // 在聊天視窗中顯示用戶自己發送的訊息
+        appendMessage('你:', messageText);
+        userInput.value = ''; // 清空輸入框
+
+        // 將用戶的訊息發送到後端
+        sendMessageToBackend(messageText);
+    }
+
+    async function sendMessageToBackend(message) {
+        try {
+            // 使用 fetch API 向我們的 Flask 後端發送 POST 請求
+            const response = await fetch('/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ message: message })
+            });
+
+            if (!response.ok) {
+                throw new Error('伺服器回應錯誤');
+            }
+
+            const data = await response.json();
+            // 在聊天視窗中顯示來自 AI 的回覆
+            appendMessage('AI劇評人:', data.reply);
+
+        } catch (error) {
+            console.error('錯誤:', error);
+            appendMessage('AI劇評人:', '抱歉，我們的 AI 劇評人現在正在喝咖啡休息，請稍後再試。');
+        }
+    }
+
+    // 用來將新訊息附加到聊天視窗的輔助功能
+    function appendMessage(sender, text) {
+        const messageElement = document.createElement('p');
+        messageElement.innerHTML = `<strong>${sender}</strong> ${text}`;
+        chatBox.appendChild(messageElement);
+        chatBox.scrollTop = chatBox.scrollHeight; // 自動捲動到底部
+    }
+</script>
+<body>
+    <div class="container">
+        <h1>歡迎來到《硅谷十二夜》</h1>
+        <h2>一齣關於代码、咖啡因與 IPO 夢想的 AI 時代喜劇</h2>
+        <p>
+            故事發生在一個充滿顛覆性想法和無盡 bug 的夜晚。當雄心勃勃的創辦人、過勞的工程師和一個只會說 Python 的 AI 丘比特相遇時，會擦出什麼樣的火花？這不僅僅是一齣戲，這是每個在硅谷奮鬥者的真實寫照...的搞笑版。
+        </p>
+        <p><strong>演出即將開始，敬請期待！</strong></p>
+
+        <div class="chat-container">
+            <h2>與我們的 AI 劇評人聊聊！</h2>
+            <div id="chat-box">
+                <p><strong>AI劇評人:</strong> 你好！想知道關於《硅谷十二夜》的什麼內幕消息嗎？</p>
+            </div>
+            <input type="text" id="user-input" placeholder="在這裡輸入你的問題...">
+            <button id="send-btn">發送</button>
+        </div>
+    </div>
+</body>
+</html>
