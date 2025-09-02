@@ -1,27 +1,36 @@
 from flask import Flask, request, jsonify, render_template
+import requests # Make sure to import requests
 
 app = Flask(__name__)
+
+# --- CONFIGURATION ---
+# Paste the ngrok URL from your Colab notebook here
+COLAB_WORKER_URL = "https://857f4f7189b5.ngrok-free.app"
+# COLAB_AI_WORKER_URL = "https://857f4f7189b5.ngrok-free.app/chat_ai"
+COLAB_AI_WORKER_URL = COLAB_WORKER_URL +"/chat_ai"
+# -------------------
 
 @app.route('/')
 def home():
     return render_template('index.html')
 
-# 新增的聊天 API 端點
 @app.route('/chat', methods=['POST'])
 def chat():
-    # 從前端獲取用戶發送的訊息
     user_message = request.json.get('message', '')
 
-    # --- AI 大腦（第三幕才會換成真正的 AI）---
-    # 目前，我們先用一個預設的劇本來回覆
-    if "IPO" in user_message.upper():
-        ai_reply = "啊，IPO... 就像話劇的第五幕，大家都期待，但通常只會帶來更多的混亂。你還想聊聊劇中的哪個角色？"
-    else:
-        ai_reply = f"你提到了 '{user_message}'？這讓我想起了劇中主角在路演前夜修復 bug 的情景... 真是驚心動魄！"
-    # -----------------------------------------
+    try:
+        # Forward the user's message to the Colab worker
+        print(f"Forwarding message to Colab worker at {COLAB_AI_WORKER_URL}")
+        response = requests.post(COLAB_AI_WORKER_URL, json={'message': user_message}, timeout=20)
+        response.raise_for_status() # Raise an exception for bad status codes
 
-    # 將 AI 的回覆包裝成 JSON 格式並傳回前端
-    return jsonify({'reply': ai_reply})
+        # Get the AI reply from Colab and send it back to the user
+        ai_data = response.json()
+        return jsonify({'reply': ai_data.get('reply', 'Error getting reply from AI.')})
+
+    except requests.exceptions.RequestException as e:
+        print(f"Error connecting to Colab worker: {e}")
+        return jsonify({'reply': 'Sorry, the connection to our AI expert is currently down.'})
 
 
 if __name__ == '__main__':
